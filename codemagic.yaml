@@ -1,0 +1,62 @@
+workflows:
+  android-workflow:
+    name: JowJarvis AI - Aurelio Build
+    max_build_duration: 60
+    environment:
+      java: 11
+    scripts:
+      - name: Criar estrutura
+        script: |
+          echo "📁 Criando estrutura..."
+          mkdir -p app/src/main/java/com/jowjarvis/autonomous
+          mkdir -p app/src/main/res/values
+          mkdir -p gradle/wrapper
+          
+      - name: Organizar ficheiros
+        script: |
+          echo "📄 Organizando ficheiros..."
+          mv MainActivity.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv AICore.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv AutonomousService.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv BootReceiver.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv AndroidManifest.xml app/src/main/
+          mv strings.xml app/src/main/res/values/
+          mv colors.xml app/src/main/res/values/
+          mv app_build.gradle app/build.gradle
+          mv gradle-wrapper.properties gradle/wrapper/
+          
+      - name: Download Gradle
+        script: |
+          echo "📥 Baixando Gradle 7.5..."
+          wget -q https://services.gradle.org/distributions/gradle-7.5-bin.zip
+          unzip -q gradle-7.5-bin.zip
+          rm gradle-7.5-bin.zip
+          
+      - name: Criar gradlew wrapper
+        script: |
+          echo "🔧 Criando gradlew..."
+          cat > gradlew << 'EOF'
+#!/bin/sh
+GRADLE_HOME="$(cd "$(dirname "$0")/gradle-7.5" && pwd)"
+exec "$GRADLE_HOME/bin/gradle" "$@"
+EOF
+          chmod +x gradlew
+          
+      - name: Build APK
+        script: |
+          echo "🔨 Compilando APK..."
+          ./gradlew clean assembleDebug --stacktrace --no-daemon
+          echo ""
+          echo "✅ BUILD COMPLETO!"
+          ls -lh app/build/outputs/apk/debug/*.apk
+          
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+      
+    publishing:
+      email:
+        recipients:
+          - killuminatijoe@gmail.com
+        notify:
+          success: true
+          failure: true
